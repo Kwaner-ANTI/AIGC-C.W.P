@@ -21,7 +21,7 @@ else
   git clone --depth 1 https://github.com/Kwaner-ANTI/AIGC-C.W.P.git "$REPO_DIR"
 fi
 
-# Reuse a working 2.2.x install. Otherwise install the wheel matching the
+# Reuse the exact 2.2.0+cu130torch2.10 build. Otherwise install the wheel matching the
 # selected vastai/comfy:v0.44.0-cuda-13.2-py312 image (Torch 2.10.0+cu130, CP312).
 if "$AIW_PYTHON" - <<'PY' >/dev/null 2>&1
 from importlib.metadata import version
@@ -29,7 +29,7 @@ from sageattention import sageattn
 assert version("sageattention") == "2.2.0+cu130torch2.10"
 PY
 then
-  echo '[sage] existing SageAttention 2.2.x import is available; reusing it.'
+  echo '[sage] matching SageAttention 2.2.0+cu130torch2.10 import is available; reusing it.'
 else
   "$AIW_PYTHON" - <<'PY'
 import sys
