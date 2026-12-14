@@ -4,9 +4,24 @@
 
 **这是可公开访问的轻量部署仓库，不需要 GitHub Pages，也不需要为克隆仓库配置 GitHub Token。** GPU 上实际模型下载仍受 Hugging Face 原作者访问条件、网络和实例空间约束。
 
-## 2026-12-14 · Current Vast H3 Union 2.0 Gray Direct Feed
+## 2026-12-15 · Current Vast H3 Union 2.0 Gray Direct Feed — RTX PRO 6000 96GB
 
-本节覆盖当前 H3 Union 2.0 主力路线；11-18 LightX2V provisioning 仅保留历史用途，不是本轮默认脚本。
+本节覆盖当前指定的高规格 Vast 分支；原 RTX 5090 / NVFP4 配置继续独立保留，不被覆盖。
+
+- 新 profile：h3-union2-pro6000-gray；manifest：manifests/h3-union2-pro6000-gray.json。
+- Vast 启动脚本：scripts/vast_h3_union2_pro6000_gray_provision.sh；Template 的 PROVISIONING_SCRIPT 指向该文件的 raw URL。
+- 五项模型：Pruned INT8 DiT（21GB）、完整 INT8 Qwen3-VL Text（27.1GB）、FP16 Video VAE（5.21GB）、FP32 Audio VAE（605MB）、Union 2.0 Pruned INT8 Patch（4.53GB）；上游页面显示合计约 **58.4GB**。
+- 控制输入为 **Studio Gray 直喂**，直接进入 Apply.control_video；不安装/执行 Canny、HED、Depth，不需要 AUX 预处理节点。
+- GPU 为 RTX PRO 6000 96GB（Blackwell sm_120）；完整 INT8 Text 的 **Host RAM 要求 ≥90GB**，与 GPU 显存分开核对。
+- SageAttention 使用与 Vast 模板 Python 3.12 / Torch 2.10.0+cu130 匹配的 2.2.0+cu130torch2.10；Template 的 COMFYUI_ARGS 必须包含 --use-sage-attention。
+- Container Disk 建议从 120GB 起并按镜像、模型缓存和输出实际占用调整；默认不购买 Local Volume。
+- 不覆盖现有工作流 JSON，不启动第二个 ComfyUI。仓库不包含当前用户的 H3-UNION2_Fixed.json。
+
+详细 Template、成本与恢复边界见 [Vast H3 Union 2.0 PRO 6000 配置](docs/vast-h3-union2-pro6000-gray.md)。
+
+## 2026-12-14 · Vast H3 Union 2.0 Gray Direct Feed — RTX 5090 / NVFP4
+
+本节保留 RTX 5090 / 5090 D 32GB 的 NVFP4 轻量分支；当前 PRO 6000 96GB 分支见上节。11-18 LightX2V provisioning 仅保留历史用途，不是本轮默认脚本。
 
 - 新 profile：`h3-union2-gray`；manifest：`manifests/h3-union2-gray.json`。
 - Vast 启动脚本：`scripts/vast_h3_union2_gray_provision.sh`；Template 的 `PROVISIONING_SCRIPT` 指向该文件的 raw URL。
@@ -119,7 +134,9 @@ bash bootstrap.sh images-krea2-personal-loras --archive /workspace/KREA2_persona
 
 复用同一 GitHub `images-krea2-turbo` 与 `images-krea2-personal-loras` 入口，但它们**不使用 Vast Template 的 `PROVISIONING_SCRIPT` 配置机制**。Featurize 图片历史路径为 `/home/featurize/ComfyUI-images`，对应 Python `/home/featurize/venvs/comfy-images/bin/python`；其他平台以实际目录为准。先恢复基础权重，上传私人 TAR 到该实例可读路径，再设置该平台的 `AIW_COMFY_DIR`、`AIW_PYTHON`，运行 `bash bootstrap.sh images-krea2-personal-loras --archive /实际路径/KREA2_personal_loras.tar`。各平台的磁盘持久规则另按其实际产品设置判断，不能把 Vast 临时盘当作四平台共用资产库。
 
-当前 Vast H3 Union 2.0 Gray 选机、流量盈亏、Template 参数和 Provisioning 说明见 [docs/vast-h3-union2-gray.md](docs/vast-h3-union2-gray.md)。\n\n## 已成功运行的 ANIMA 环境与验收边界
+RTX 5090 / NVFP4 分支见 [Vast H3 Union 2.0 Gray 配置](docs/vast-h3-union2-gray.md)；PRO 6000 96GB / 完整 INT8 Text 分支见 [Vast H3 Union 2.0 PRO 6000 配置](docs/vast-h3-union2-pro6000-gray.md)。
+
+## 已成功运行的 ANIMA 环境与验收边界
 
 用户已在 Vast.ai RTX 4090 24GB、ComfyUI 模板镜像 `vastai/comfy:v0.43.0-cuda-12.9-py312` 上完成 ANIMA Aesthetic v1.1 首次真实出图，并提供实际工作流 `C.A-VT1.json`。成功记录来自用户原实例；本次仓库修改没有重新执行 GPU 推理。
 
@@ -173,7 +190,9 @@ Workbench 继续使用已有 SSH、隧道、Start/Reuse 和 `/system_stats` read
 | `images-anima-ref` | ANIMA Base v1.0 与参考适配节点 |
 | `images-moss` | MOSS SFT BF16 文生图 |
 | `images-moss-edit` | MOSS SFT BF16、编辑 patch 及多参考节点 |
-| `h3-union2-gray` | **当前 H3 Union 2.0**：Pruned INT8 DiT + NVFP4 Text + INT8/FP32 双 VAE + Union 2.0 Pruned INT8 Patch；Gray 直喂 |\n| `h3-int8-int8` | MiniMax H3 **完整非 Pruned** INT8 Ref2VA + INT8 文本编码器 + Video VAE |
+| `h3-union2-pro6000-gray` | **PRO 6000 96GB 高规格 H3 Union 2.0**：Pruned INT8 DiT + 完整 INT8 Text + FP16/FP32 双 VAE + Union 2.0 Pruned INT8 Patch；Gray 直喂 |
+| `h3-union2-gray` | **RTX 5090 / 5090 D 32GB NVFP4 分支**：Pruned INT8 DiT + NVFP4 Text + INT8/FP32 双 VAE + Union 2.0 Pruned INT8 Patch；Gray 直喂 |
+| `h3-int8-int8` | MiniMax H3 **完整非 Pruned** INT8 Ref2VA + INT8 文本编码器 + Video VAE |
 | `h3-int8-bf16` | MiniMax H3 **完整非 Pruned** INT8 Ref2VA + BF16 文本编码器 + Video VAE |
 | `h3-audio` | 仅工作流需要时补充 H3 Audio VAE |
 | `h3-controlnet-int8` / `h3-controlnet-bf16` | 仅原工作流确实引用相应 Fun ControlNet Patch 时使用 |

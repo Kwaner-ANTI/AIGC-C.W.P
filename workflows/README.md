@@ -7,6 +7,12 @@ After `bash bootstrap.sh images-anima`, open the template's existing ComfyUI ser
 The original Vast.ai RTX 4090 instance generated an ANIMA image successfully according to the user. A fresh instance restored from this repository has not yet passed GPU inference. The user's original Vast PRO6000 full Ref2VA double-INT8 H3 workflow generated an MP4; the Power LoRA/8-step revision published below is a subsequent offline edit, NOT independently GPU validated. The ANIMA user's request to keep that workflow local remains unchanged; the H3 fictional prompt may be public per the user's later explicit instruction.
 
 
+## H3 Union 2.0: model restore is separate from the private UI workflow (2026-12-15)
+
+The public profile h3-union2-pro6000-gray restores the PRO 6000 96GB model stack only: Pruned INT8 DiT, full INT8 Text, FP16 Video VAE, FP32 Audio VAE, and the Union 2.0 Pruned INT8 patch. Studio Gray is direct-fed to Apply.control_video; no Canny/HED/Depth preprocessing node is installed or run.
+
+The current H3-UNION2_Fixed.json UI workflow is not included in this repository. The older h3_ref2va_double_int8_0.9_power_lora.json is a historical Full INT8 Ref2VA workflow, not a replacement for the current Union 2.0 graph. Import the current UI JSON from user-managed storage. Provisioning does not import, overwrite, or rewrite user workflows.
+
 ## Krea-2: user-customized public UI workflows (2026-11-16)
 
 The user supplied and explicitly selected two ComfyUI UI JSONs to **replace the contents in place**, preserving their published filenames for the existing Vast provisioning and Workflows list:
