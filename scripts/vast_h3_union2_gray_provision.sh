@@ -26,7 +26,7 @@ fi
 if "$AIW_PYTHON" - <<'PY' >/dev/null 2>&1
 from importlib.metadata import version
 from sageattention import sageattn
-assert version("sageattention").split("+")[0].startswith("2.2.")
+assert version("sageattention") == "2.2.0+cu130torch2.10"
 PY
 then
   echo '[sage] existing SageAttention 2.2.x import is available; reusing it.'
@@ -50,7 +50,7 @@ PY
 from importlib.metadata import version
 from sageattention import sageattn
 v = version("sageattention")
-assert v.split("+")[0].startswith("2.2."), v
+assert v == "2.2.0+cu130torch2.10", v
 print(f"[sage] installed and importable: {v}")
 PY
 fi
