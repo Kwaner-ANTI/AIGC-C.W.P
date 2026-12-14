@@ -35,7 +35,7 @@
 | GPU | 1× RTX PRO 6000 96GB |
 | GPU 架构 | Blackwell sm_120 |
 | Host RAM | ≥90GB，单独核对 |
-| Container Disk | 建议从 120GB 起；按镜像层、模型缓存和输出的实际占用调整，不视为硬性 Gate |
+| Container Disk | 建议从 120GB 起；按镜像层、模型缓存和输出的实际占用调整 |
 | Local Volume | 默认不购买 |
 | Internet Download | 2Gbps 优先；吞吐与流量单价是两个独立字段 |
 | Download cost | 约 58.4 ÷ 1000 × Download($/TB)；按实际 Offer 计算 |
@@ -45,7 +45,7 @@ Container Disk 是临时运行空间，不是长期备份。不要把 Stop 等�
 
 ## Vast Template
 
-镜像沿用已记录的 ComfyUI 模板：
+镜像沿用仓库当前记录的 ComfyUI 模板候选；该镜像尚未在本轮 PRO 6000 实例上实机验证：
 
 - Image Path: vastai/comfy:v0.44.0-cuda-13.2-py312
 - Version Tag: v0.44.0-cuda-13.2-py312
