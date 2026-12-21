@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Vast.ai H3 Union 2.0: PRO 6000 96GB, Pruned INT8 DiT + full INT8 Text,
-# FP16/FP32 VAEs, Union 2.0 Pruned INT8 patch, Studio Gray direct feed.
+# FP16/FP32 VAEs, Union 2.0 Pruned BF16 patch, Studio Gray direct feed.
 # Restores only the five selected weights and the matching SageAttention ABI.
 # Does not create a second ComfyUI process or overwrite user workflows.
 set -Eeuo pipefail
@@ -23,7 +23,7 @@ else
 fi
 
 # Reuse the exact 2.2.0+cu130torch2.10 build. Otherwise install the wheel matching the
-# selected vastai/comfy:v0.44.0-cuda-13.2-py312 image (Torch 2.10.0+cu130, CP312).
+# selected vastai/comfy:v0.48.0-cuda-13.2-py312 image (Torch 2.10.0+cu130, CP312).
 if "$AIW_PYTHON" - <<'PY' >/dev/null 2>&1
 from importlib.metadata import version
 from sageattention import sageattn
@@ -81,7 +81,7 @@ fi
 
 cat <<'MSG'
 [provision] H3 Union 2.0 PRO 6000 Gray asset restore completed.
-[provision] Stack: Pruned INT8 DiT + full INT8 Text + FP16 Video VAE + FP32 Audio VAE + Union 2.0 Pruned INT8 patch.
+[provision] Stack: Pruned INT8 DiT + full INT8 Text + FP16 Video VAE + FP32 Audio VAE + Union 2.0 Pruned BF16 patch.
 [provision] Control video is Studio Gray direct-feed: black background, no shadows, 3D grayscale render.
 [provision] No Canny, HED, Depth preprocessing, LightX2V, or PIKA assets were installed.
 [provision] Host system RAM requirement for full INT8 Text: at least 90GB; this is separate from GPU VRAM.

@@ -4,15 +4,16 @@
 
 **这是可公开访问的轻量部署仓库，不需要 GitHub Pages，也不需要为克隆仓库配置 GitHub Token。** GPU 上实际模型下载仍受 Hugging Face 原作者访问条件、网络和实例空间约束。
 
-## 2026-12-15 · Current Vast H3 Union 2.0 Gray Direct Feed — RTX PRO 6000 96GB
+## 2026-12-21 · Current Vast H3 Union 2.0 Pruned BF16 — RTX PRO 6000 96GB
 
-本节覆盖当前指定的高规格 Vast 分支；原 RTX 5090 / NVFP4 配置继续独立保留，不被覆盖。
+本节按 2026-12-21 用户决定更新为方案 2：Pruned INT8 DiT + 完整 INT8 Text + FP16 Video VAE + FP32 Audio VAE + Pruned BF16 Union 2.0。此前 12-15 的高规格档位 A 使用 INT8 Union；其历史出片记录不能作为本次 BF16 Union 的实测。原 RTX 5090 / NVFP4 分支继续保留。
 
 - 新 profile：h3-union2-pro6000-gray；manifest：manifests/h3-union2-pro6000-gray.json。
 - Vast 启动脚本：scripts/vast_h3_union2_pro6000_gray_provision.sh；Template 的 PROVISIONING_SCRIPT 指向该文件的 raw URL。
-- 五项模型：Pruned INT8 DiT（21GB）、完整 INT8 Qwen3-VL Text（27.1GB）、FP16 Video VAE（5.21GB）、FP32 Audio VAE（605MB）、Union 2.0 Pruned INT8 Patch（4.53GB）；上游页面显示合计约 **58.4GB**。
+- 五项模型：Pruned INT8 DiT（21GB）、完整 INT8 Qwen3-VL Text（27.1GB）、FP16 Video VAE（5.21GB）、FP32 Audio VAE（605MB）、Union 2.0 Pruned BF16 Patch（8.38GB）；按实际字节折算合计约 **62.31GB**。
 - 控制输入为 **Studio Gray 直喂**，直接进入 Apply.control_video；不安装/执行 Canny、HED、Depth，不需要 AUX 预处理节点。
 - GPU 为 RTX PRO 6000 96GB（Blackwell sm_120）；完整 INT8 Text 的 **Host RAM 要求 ≥90GB**，与 GPU 显存分开核对。
+- 镜像：`vastai/comfy:v0.48.0-cuda-13.2-py312`；Docker Hub amd64 镜像层声明 PyTorch 2.10.0 / cu130，实际环境以启动日志为准。
 - SageAttention 使用与 Vast 模板 Python 3.12 / Torch 2.10.0+cu130 匹配的 2.2.0+cu130torch2.10；Template 的 COMFYUI_ARGS 必须包含 --use-sage-attention。
 - Container Disk 建议从 120GB 起并按镜像、模型缓存和输出实际占用调整；默认不购买 Local Volume。
 - 不覆盖现有工作流 JSON，不启动第二个 ComfyUI。仓库不包含当前用户的 H3-UNION2_Fixed.json。
@@ -190,7 +191,7 @@ Workbench 继续使用已有 SSH、隧道、Start/Reuse 和 `/system_stats` read
 | `images-anima-ref` | ANIMA Base v1.0 与参考适配节点 |
 | `images-moss` | MOSS SFT BF16 文生图 |
 | `images-moss-edit` | MOSS SFT BF16、编辑 patch 及多参考节点 |
-| `h3-union2-pro6000-gray` | **PRO 6000 96GB 高规格 H3 Union 2.0**：Pruned INT8 DiT + 完整 INT8 Text + FP16/FP32 双 VAE + Union 2.0 Pruned INT8 Patch；Gray 直喂 |
+| `h3-union2-pro6000-gray` | **PRO 6000 96GB / 方案 2**：Pruned INT8 DiT + 完整 INT8 Text + FP16/FP32 双 VAE + Union 2.0 Pruned BF16 Patch；Gray 直喂 |
 | `h3-union2-gray` | **RTX 5090 / 5090 D 32GB NVFP4 分支**：Pruned INT8 DiT + NVFP4 Text + INT8/FP32 双 VAE + Union 2.0 Pruned INT8 Patch；Gray 直喂 |
 | `h3-int8-int8` | MiniMax H3 **完整非 Pruned** INT8 Ref2VA + INT8 文本编码器 + Video VAE |
 | `h3-int8-bf16` | MiniMax H3 **完整非 Pruned** INT8 Ref2VA + BF16 文本编码器 + Video VAE |
@@ -244,7 +245,7 @@ Vast `scripts/vast_anima_provision.sh` 的 `AIW_PROFILES` 允许明确追加 `im
 ## 功能边界与重要限制
 
 - 本仓库**不是** ComfyUI/PyTorch/vLLM 安装器、第二启动器或 ComfyUI API 工作流编排工具。ComfyUI 由现有 Workbench Runtime 或 GPU 模板 Supervisor 启动／复用；脚本只下载、复用并链接必要模型。
-- 当前 H3 Union 2.0 主力组合是 Pruned INT8 DiT + NVFP4 AWQ Text + INT8 Video VAE + FP32 Audio VAE + Union 2.0 Pruned INT8 Patch；Control Video 为 Studio Gray 直喂，SageAttention 2.2.x ON。旧 `h3-int8-int8` / `h3-int8-bf16` 等 profile 仍保留为历史或显式按需入口，不由当前 Vast Union 2.0 provisioning 自动执行。20-step、`res_multistep`、`beta` 和 Gray 控制链由**实际工作流 JSON**承担。
+- RTX 5090 轻量分支的 H3 Union 2.0 组合是 Pruned INT8 DiT + NVFP4 AWQ Text + INT8 Video VAE + FP32 Audio VAE + Union 2.0 Pruned INT8 Patch；Control Video 为 Studio Gray 直喂，SageAttention 2.2.x ON。旧 `h3-int8-int8` / `h3-int8-bf16` 等 profile 仍保留为历史或显式按需入口，不由当前 Vast Union 2.0 provisioning 自动执行。20-step、`res_multistep`、`beta` 和 Gray 控制链由**实际工作流 JSON**承担。
 - H3 完整模型需要单独兼容的显存／磁盘和 PyTorch CUDA 环境；不能将 ANIMA/MOSS 的 24GB 图片镜像直接视为满足 H3 生产要求。所需目录及 Python 由具体云 GPU 模板决定。
 - 若目标位置已经存在同名模型普通文件，脚本沿用该文件以节省下载；若符号链接失效或指向冲突位置，脚本报错，不覆盖其他模型。`huggingface_hub` 管理下载续传。
 - ANIMA 真实工作流与 Prompt **仅本地保存**，不进入公共 Git 历史；`workflows/README.md` 说明导入方式。H3、MOSS 的真实用户工作流尚未收录；官方模板不能代替用户已调整的 JSON。执行真实 Ref2VA 时可能还需恢复所用 ControlNet、LoRA、节点和私有参考素材。
