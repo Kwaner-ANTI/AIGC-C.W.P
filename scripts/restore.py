@@ -35,6 +35,16 @@ def node_install(item, comfy, python):
         print(f'[nodes] present, preserved: {folder}', flush=True)
 
 
+def check_model_size(path, item):
+    """Only manifests with an exact byte count distinguish same-name variants."""
+    expected = item.get('size_bytes')
+    if expected is not None:
+        actual = path.stat().st_size
+        if actual != expected:
+            raise ValueError(f'Model size mismatch for {path}: expected {expected} bytes, found {actual}. '
+                             'File preserved. Check the model variant or incomplete transfer.')
+
+
 def restore_models(profile, repo_root, asset_root, comfy, python):
     manifest_path = repo_root / 'manifests' / f'{profile}.json'
     if not manifest_path.is_file():
@@ -44,6 +54,8 @@ def restore_models(profile, repo_root, asset_root, comfy, python):
         raise RuntimeError(f'ComfyUI models folder not found: {comfy}/models; set AIW_COMFY_DIR')
     from huggingface_hub import __version__
     print(f'[restore] {profile}; huggingface_hub={__version__}; comfy={comfy}', flush=True)
+    if manifest.get('union_2_0') == 'bypass':
+        print('[workflow] Full INT8: bypass Union in ComfyUI. Existing patches and workflows are unchanged.', flush=True)
     for item in manifest.get('nodes', []):
         node_install(item, comfy, python)
     for item in manifest['models']:
@@ -53,15 +65,16 @@ def restore_models(profile, repo_root, asset_root, comfy, python):
         target = within_relative(item['target'])
         dest = comfy / 'models' / target
         # An image/template may already ship the selected model. Reusing a present
-        # regular file avoids wasting GPU time downloading it again. Trust the
-        # operator's existing file name here; no new checksum/scanner is added.
+        # regular file avoids wasting GPU time downloading it again.
         if dest.is_file() and not dest.is_symlink():
+            check_model_size(dest, item)
             print(f'[reuse] pre-existing model file: {dest}', flush=True)
             continue
         remote_local_dir = asset_root / 'repos' / repo.replace('/', '__')
         downloaded_location = remote_local_dir / source
         if dest.is_symlink():
             if dest.exists() and dest.resolve() == downloaded_location.resolve():
+                check_model_size(dest, item)
                 print(f'[reuse] linked model: {dest}', flush=True)
                 continue
             raise FileExistsError(f'Conflicting or broken model link: {dest}; resolve it before retrying')
@@ -73,6 +86,7 @@ def restore_models(profile, repo_root, asset_root, comfy, python):
         if revision:
             params['revision'] = revision
         downloaded = Path(hf_hub_download(**params)).resolve()
+        check_model_size(downloaded, item)
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.symlink_to(downloaded)
         print(f'[ready] {dest}', flush=True)

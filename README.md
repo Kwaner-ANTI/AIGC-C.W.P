@@ -4,6 +4,24 @@
 
 **这是可公开访问的轻量部署仓库，不需要 GitHub Pages，也不需要为克隆仓库配置 GitHub Token。** GPU 上实际模型下载仍受 Hugging Face 原作者访问条件、网络和实例空间约束。
 
+## GPU.ai · H3 Ref2VA 四套独立配置
+
+在普通 ComfyUI 模板中，每次向 `bootstrap.sh` 传入下表的一个 Profile。沿用 `AIW_COMFY_DIR`（实际 ComfyUI 根目录）、`AIW_ASSETS_ROOT`（模型缓存根目录）与 `AIW_PYTHON`（可运行的解释器）。请按实例设置路径。原有 Vast 和通用配置仍可独立选择。
+
+| Profile 与文件清单 | DiT | Text | Video VAE | Union 2.0 | 权重合计 |
+|---|---|---|---|---|---:|
+| [`h3-gpuai-1`](manifests/h3-gpuai-1.json) | Pruned INT8 | NVFP4 AWQ | INT8 | Pruned INT8 | 41.54 GiB |
+| [`h3-gpuai-2`](manifests/h3-gpuai-2.json) | Pruned INT8 | 完整 INT8 | FP16 | Pruned BF16 | 58.03 GiB |
+| [`h3-gpuai-3`](manifests/h3-gpuai-3.json) | Full INT8 | 完整 INT8 | FP16 | **旁路** | 62.39 GiB |
+| [`h3-gpuai-4`](manifests/h3-gpuai-4.json) | Pruned BF16 | 完整 INT8 | FP16 | Pruned BF16 | 75.96 GiB |
+
+四套均含 FP32 Audio VAE。清单的 `source` 相对于 [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3/tree/main)，`target` 相对于 ComfyUI 的 `models/`。所有 INT8 权重均为 ConvRot。合计按上游文件字节数折算，不含环境、缓存开销和输出文件。
+
+- 方案 1 使用 2,811,065,184 字节（约 2.62 GiB）的 INT8 视频 VAE。带 `size_bytes` 的文件在复用或新建链接前按长度核对，同名异长的文件保留并报告差异。
+- 方案 3 仅恢复四件套。请在实际工作流中旁路 Union 的加载和应用。换方案会保留已下载的补丁，脚本不会改动画布。
+- 方案 1、2、4 各自包含一个 `model_patches/` 权重。请勿叠加独立的 Audio、ControlNet 或其他 H3 配置。预处理与控制分支由工作流决定。
+- 这些配置只恢复模型。Python 环境、节点依赖与 ComfyUI 进程由外部 Runtime 管理。恢复成功不代表引擎已加载模型或控制分支已生效。
+
 ## 2026-12-21 · Current Vast H3 Union 2.0 Pruned BF16 — RTX PRO 6000 96GB
 
 本节按 2026-12-21 用户决定更新为方案 2：Pruned INT8 DiT + 完整 INT8 Text + FP16 Video VAE + FP32 Audio VAE + Pruned BF16 Union 2.0。此前 12-15 的高规格档位 A 使用 INT8 Union；其历史出片记录不能作为本次 BF16 Union 的实测。原 RTX 5090 / NVFP4 分支继续保留。
@@ -247,7 +265,7 @@ Vast `scripts/vast_anima_provision.sh` 的 `AIW_PROFILES` 允许明确追加 `im
 - 本仓库**不是** ComfyUI/PyTorch/vLLM 安装器、第二启动器或 ComfyUI API 工作流编排工具。ComfyUI 由现有 Workbench Runtime 或 GPU 模板 Supervisor 启动／复用；脚本只下载、复用并链接必要模型。
 - RTX 5090 轻量分支的 H3 Union 2.0 组合是 Pruned INT8 DiT + NVFP4 AWQ Text + INT8 Video VAE + FP32 Audio VAE + Union 2.0 Pruned INT8 Patch；Control Video 为 Studio Gray 直喂，SageAttention 2.2.x ON。旧 `h3-int8-int8` / `h3-int8-bf16` 等 profile 仍保留为历史或显式按需入口，不由当前 Vast Union 2.0 provisioning 自动执行。20-step、`res_multistep`、`beta` 和 Gray 控制链由**实际工作流 JSON**承担。
 - H3 完整模型需要单独兼容的显存／磁盘和 PyTorch CUDA 环境；不能将 ANIMA/MOSS 的 24GB 图片镜像直接视为满足 H3 生产要求。所需目录及 Python 由具体云 GPU 模板决定。
-- 若目标位置已经存在同名模型普通文件，脚本沿用该文件以节省下载；若符号链接失效或指向冲突位置，脚本报错，不覆盖其他模型。`huggingface_hub` 管理下载续传。
+- 若目标位置已经存在同名模型普通文件，脚本优先复用，清单提供精确字节数时会核对长度；若符号链接失效或指向冲突位置，脚本报错，不覆盖其他模型。`huggingface_hub` 管理下载续传。
 - ANIMA 真实工作流与 Prompt **仅本地保存**，不进入公共 Git 历史；`workflows/README.md` 说明导入方式。H3、MOSS 的真实用户工作流尚未收录；官方模板不能代替用户已调整的 JSON。执行真实 Ref2VA 时可能还需恢复所用 ControlNet、LoRA、节点和私有参考素材。
 - 原有项目的三份汇编 MD 和完整工程任务书**未放入公开仓库**，而是保留在原始离线资料中。它们不是云端启动脚本的运行依赖。
 - 用户原 Vast.ai ANIMA 实例已成功出图；本次离线测试只验证恢复逻辑。新实例恢复出图、MOSS、H3 和 vLLM 不因本次修改视为已验收。

@@ -1,0 +1,37 @@
+{
+  "description": "GPU.ai H3 Ref2VA 2: Pruned INT8 DiT, full INT8 Text, FP16 Video VAE, FP32 Audio VAE, Union 2.0 Pruned BF16.",
+  "union_2_0": "pruned-bf16",
+  "models": [
+    {
+      "repo": "Comfy-Org/MiniMax-H3",
+      "source": "diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+      "target": "diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+      "size_bytes": 20970379616
+    },
+    {
+      "repo": "Comfy-Org/MiniMax-H3",
+      "source": "text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+      "target": "text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+      "size_bytes": 27141342152
+    },
+    {
+      "repo": "Comfy-Org/MiniMax-H3",
+      "source": "vae/minimax_h3_video_vae_fp16.safetensors",
+      "target": "vae/minimax_h3_video_vae_fp16.safetensors",
+      "size_bytes": 5207808496
+    },
+    {
+      "repo": "Comfy-Org/MiniMax-H3",
+      "source": "vae/minimax_h3_audio_vae_fp32.safetensors",
+      "target": "vae/minimax_h3_audio_vae_fp32.safetensors",
+      "size_bytes": 605254808
+    },
+    {
+      "repo": "Comfy-Org/MiniMax-H3",
+      "source": "model_patches/minimax_h3_fun_controlnet_union_2.0_pruned_bf16.safetensors",
+      "target": "model_patches/minimax_h3_fun_controlnet_union_2.0_pruned_bf16.safetensors",
+      "size_bytes": 8382288792
+    }
+  ],
+  "nodes": []
+}
