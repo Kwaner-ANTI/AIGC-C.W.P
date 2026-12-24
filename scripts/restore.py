@@ -45,6 +45,49 @@ def check_model_size(path, item):
                              'File preserved. Check the model variant or incomplete transfer.')
 
 
+def progress_class(source, size):
+    # The Hub's HTTP reader and Xet reconstruction reporter both accept a
+    # per-file tqdm class. Older versions may only expose reconstruction.
+    from time import monotonic
+    from tqdm import tqdm
+
+    class Progress(tqdm):
+        transferred = None
+
+        def __init__(self, *args, **kwargs):
+            kwargs.pop('name', None)
+            super().__init__(*args, **dict(kwargs, disable=True))
+            self.n = int(kwargs.get('initial') or 0)
+            self.valid = kwargs.get('total') == size and kwargs.get('unit') == 'B'
+            self.last = 0
+            self.emit()
+
+        def emit(self, force=False):
+            if self.valid and (force or monotonic() - self.last >= .5):
+                self.last = monotonic()
+                print('[aiw-bytes]', json.dumps([source, self.n, Progress.transferred]), flush=True)
+
+        def update(self, n=1):
+            self.n += n
+            self.emit()
+
+        def update_transfer(self, n):
+            # Resume offsets and local chunk hits are never network bytes.
+            if n > 0:
+                Progress.transferred = (Progress.transferred or 0) + n
+                self.emit()
+
+        def set_transfer_postfix_str(self, *args, **kwargs):
+            pass
+
+        def close(self):
+            if getattr(self, 'valid', False):
+                self.emit(True)
+                self.valid = False
+
+    return Progress
+
+
 def restore_models(profile, repo_root, asset_root, comfy, python):
     manifest_path = repo_root / 'manifests' / f'{profile}.json'
     if not manifest_path.is_file():
@@ -64,6 +107,9 @@ def restore_models(profile, repo_root, asset_root, comfy, python):
         source = within_relative(item['source'])
         target = within_relative(item['target'])
         dest = comfy / 'models' / target
+        monitor = os.environ.get('AIW_PROGRESS') == '1' and item.get('size_bytes')
+        if monitor:
+            print(f'[check] {target}', flush=True)
         # An image/template may already ship the selected model. Reusing a present
         # regular file avoids wasting GPU time downloading it again.
         if dest.is_file() and not dest.is_symlink():
@@ -82,11 +128,17 @@ def restore_models(profile, repo_root, asset_root, comfy, python):
             raise FileExistsError(f'Conflicting model path: {dest}')
         remote_local_dir.mkdir(parents=True, exist_ok=True)
         print(f'[model] {repo} : {source}', flush=True)
-        params = {'repo_id': repo, 'filename': str(source), 'local_dir': str(remote_local_dir)}
+        params = {'repo_id': repo, 'filename': source.as_posix(), 'local_dir': str(remote_local_dir)}
         if revision:
             params['revision'] = revision
+        if monitor:
+            import inspect
+            if 'tqdm_class' in inspect.signature(hf_hub_download).parameters:
+                params['tqdm_class'] = progress_class(item['source'], item['size_bytes'])
         downloaded = Path(hf_hub_download(**params)).resolve()
         check_model_size(downloaded, item)
+        if monitor:
+            print(f'[link] {target}', flush=True)
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.symlink_to(downloaded)
         print(f'[ready] {dest}', flush=True)
